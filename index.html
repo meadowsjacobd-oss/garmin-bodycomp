@@ -757,6 +757,37 @@
     .btn-sync:hover:not(:disabled) {
       background: #09613f;
     }
+
+    .tape-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 780px) {
+      .tape-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tape-grid .tape-action {
+        grid-column: 1 / -1;
+      }
+      .tape-grid .tape-action button {
+        width: 100%;
+      }
+    }
+
+    .tape-result {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .tape-result span {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
@@ -866,6 +897,42 @@
 
       <div id="formFeedback" class="alert hidden" role="status" aria-live="polite"></div>
     </section>
+
+    <!-- US Navy Tape Calculator -->
+    <details class="panel" id="navyTapePanel">
+      <summary>US Navy Tape Calculator — Estimate Body Fat %</summary>
+      <div class="panel-body">
+        <p class="muted" style="margin-top:0">
+          Uses your saved height from above and the official US Navy circumference formula. Great for an 8-day check-in — your daily weight-only Garmin entries automatically carry this BF% forward for up to 21 days so Fitness Age stays accurate.
+        </p>
+        <div class="tape-grid">
+          <div class="field">
+            <label>Sex</label>
+            <div class="segmented" role="group" aria-label="Sex">
+              <button type="button" id="tapeMaleBtn" class="active">Male</button>
+              <button type="button" id="tapeFemaleBtn">Female</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="tapeNeck">Neck (<span class="tape-unit-label">in</span>)</label>
+            <input type="number" id="tapeNeck" step="0.1" min="5" max="100" placeholder="15.5">
+          </div>
+          <div class="field">
+            <label for="tapeWaist">Waist at navel (<span class="tape-unit-label">in</span>)</label>
+            <input type="number" id="tapeWaist" step="0.1" min="15" max="200" placeholder="32.5">
+          </div>
+          <div class="field hidden" id="tapeHipField">
+            <label for="tapeHip">Hip (<span class="tape-unit-label">in</span>)</label>
+            <input type="number" id="tapeHip" step="0.1" min="15" max="200" placeholder="38.0">
+          </div>
+          <div class="tape-action">
+            <button type="button" id="useTapeBfBtn" class="btn btn-primary" disabled>Use in Entry</button>
+          </div>
+        </div>
+        <div id="tapeResult" class="tape-result">Estimated Body Fat: <span id="tapeBfVal">—</span></div>
+        <div id="tapeHint" class="alert alert-info hidden" style="margin-top:8px;"></div>
+      </div>
+    </details>
 
     <!-- Bulk Paste / CSV Import -->
     <details class="panel" id="bulkPanel">
@@ -1089,6 +1156,7 @@
       const DEFAULT_GH_REPO = "meadowsjacobd-oss/garmin-training-sync";
       const DEFAULT_GH_WORKFLOW = "body_comp_sync.yml";
       const DEFAULT_GH_BRANCH = "main";
+      const TAPE_KEY = "garmin_bf_tape_v1";
 
       const CRC_TABLE = [
         0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,
@@ -1608,6 +1676,16 @@
         saveGhConfigBtn: document.getElementById("saveGhConfigBtn"),
         clearGhTokenBtn: document.getElementById("clearGhTokenBtn"),
         ghConfigFeedback: document.getElementById("ghConfigFeedback"),
+        navyTapePanel: document.getElementById("navyTapePanel"),
+        tapeMaleBtn: document.getElementById("tapeMaleBtn"),
+        tapeFemaleBtn: document.getElementById("tapeFemaleBtn"),
+        tapeNeck: document.getElementById("tapeNeck"),
+        tapeWaist: document.getElementById("tapeWaist"),
+        tapeHipField: document.getElementById("tapeHipField"),
+        tapeHip: document.getElementById("tapeHip"),
+        tapeBfVal: document.getElementById("tapeBfVal"),
+        tapeHint: document.getElementById("tapeHint"),
+        useTapeBfBtn: document.getElementById("useTapeBfBtn"),
         downloadFitBtn: document.getElementById("downloadFitBtn"),
         downloadCsvBtn: document.getElementById("downloadCsvBtn"),
         csvPreviewBox: document.getElementById("csvPreviewBox"),
@@ -1795,6 +1873,95 @@
         updateLiveBmi();
       }
 
+      const tapeState = {
+        sex: "male",
+        computedBf: null
+      };
+
+      function loadTapeConfig() {
+        try {
+          const raw = localStorage.getItem(TAPE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.sex === "male" || parsed.sex === "female")) {
+            tapeState.sex = parsed.sex;
+          }
+        } catch (_err) {}
+      }
+
+      function saveTapeConfig() {
+        try {
+          localStorage.setItem(TAPE_KEY, JSON.stringify({ sex: tapeState.sex }));
+        } catch (_err) {}
+      }
+
+      function updateTapeUi() {
+        const isImp = state.unit === "imperial";
+        const isFemale = tapeState.sex === "female";
+        el.tapeMaleBtn.classList.toggle("active", !isFemale);
+        el.tapeFemaleBtn.classList.toggle("active", isFemale);
+        el.tapeHipField.classList.toggle("hidden", !isFemale);
+        const unitLabels = document.querySelectorAll(".tape-unit-label");
+        for (let i = 0; i < unitLabels.length; i++) {
+          unitLabels[i].textContent = isImp ? "in" : "cm";
+        }
+        el.tapeNeck.placeholder = isImp ? "15.5" : "39.4";
+        el.tapeWaist.placeholder = isImp ? "32.5" : "82.6";
+        el.tapeHip.placeholder = isImp ? "38.0" : "96.5";
+        calculateNavyTapeBf();
+      }
+
+      function calculateNavyTapeBf() {
+        hideAlert(el.tapeHint);
+        tapeState.computedBf = null;
+        el.tapeBfVal.textContent = "—";
+        el.useTapeBfBtn.disabled = true;
+
+        if (!state.heightCm || state.heightCm <= 0) {
+          showAlert(el.tapeHint, "info", "Set your height in the top bar first to calculate body fat %.");
+          return;
+        }
+        const heightIn = state.heightCm / CM_PER_INCH;
+        const neckRaw = parseFloat(el.tapeNeck.value);
+        const waistRaw = parseFloat(el.tapeWaist.value);
+        const hipRaw = parseFloat(el.tapeHip.value);
+        const factor = state.unit === "imperial" ? 1 : (1 / CM_PER_INCH);
+
+        if (!Number.isFinite(neckRaw) || neckRaw <= 0 || !Number.isFinite(waistRaw) || waistRaw <= 0) {
+          return;
+        }
+        const neckIn = neckRaw * factor;
+        const waistIn = waistRaw * factor;
+        let bf = NaN;
+
+        if (tapeState.sex === "male") {
+          const diff = waistIn - neckIn;
+          if (diff <= 0) {
+            showAlert(el.tapeHint, "warn", "Waist must be larger than neck.");
+            return;
+          }
+          bf = 86.010 * Math.log10(diff) - 70.041 * Math.log10(heightIn) + 36.76;
+        } else {
+          if (!Number.isFinite(hipRaw) || hipRaw <= 0) return;
+          const hipIn = hipRaw * factor;
+          const diff = waistIn + hipIn - neckIn;
+          if (diff <= 0) {
+            showAlert(el.tapeHint, "warn", "Waist + hip must be larger than neck.");
+            return;
+          }
+          bf = 163.205 * Math.log10(diff) - 97.684 * Math.log10(heightIn) - 78.387;
+        }
+
+        if (!Number.isFinite(bf) || bf < 2 || bf > 75) {
+          showAlert(el.tapeHint, "warn", "Result is out of typical range — double-check units and measurements.");
+          return;
+        }
+        const rounded = Math.round(bf * 10) / 10;
+        tapeState.computedBf = rounded;
+        el.tapeBfVal.textContent = rounded.toFixed(1) + "%";
+        el.useTapeBfBtn.disabled = false;
+      }
+
       function updateUnitUi() {
         const isImp = state.unit === "imperial";
         el.unitImperialBtn.classList.toggle("active", isImp);
@@ -1806,6 +1973,7 @@
         el.entryWeight.placeholder = isImp ? "175.0" : "79.4";
         syncHeightInputsFromState();
         updateLiveBmi();
+        updateTapeUi();
         render();
       }
 
@@ -2282,6 +2450,26 @@
         }
       });
 
+      el.tapeMaleBtn.addEventListener("click", function () {
+        tapeState.sex = "male";
+        saveTapeConfig();
+        updateTapeUi();
+      });
+      el.tapeFemaleBtn.addEventListener("click", function () {
+        tapeState.sex = "female";
+        saveTapeConfig();
+        updateTapeUi();
+      });
+      el.tapeNeck.addEventListener("input", calculateNavyTapeBf);
+      el.tapeWaist.addEventListener("input", calculateNavyTapeBf);
+      el.tapeHip.addEventListener("input", calculateNavyTapeBf);
+      el.useTapeBfBtn.addEventListener("click", function () {
+        if (tapeState.computedBf === null) return;
+        el.entryFat.value = tapeState.computedBf.toFixed(1);
+        showAlert(el.formFeedback, "success", "Applied " + tapeState.computedBf.toFixed(1) + "% from US Navy Tape Calculator.");
+        el.entryWeight.focus();
+      });
+
       el.downloadFitBtn.addEventListener("click", function () {
         if (state.entries.length === 0) return;
         const fit = buildFitFile(state.entries);
@@ -2299,6 +2487,7 @@
       // Initialize
       loadState();
       loadGhConfig();
+      loadTapeConfig();
       updateGhConfigUi();
       el.entryDate.value = getTodayDateString();
       el.entryTime.value = getNowTimeString();

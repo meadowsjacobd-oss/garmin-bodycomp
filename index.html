@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f1e2e">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230f1e2e'/%3E%3Cpath d='M12 4L20 19H4L12 4Z' fill='%23007cc3'/%3E%3Cpath d='M12 10L15.8 17.2H8.2L12 10Z' fill='%230f1e2e'/%3E%3C/svg%3E">
+  <title>Garmin Body Composition Logger</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-subtle: #f7f9fc;
+      --header-bg: #0f1e2e;
+      --header-border: #1e354d;
+      --text: #162230;
+      --text-muted: #526275;
+      --text-subtle: #6e7f93;
+      --border: #d5dde7;
+      --border-strong: #b8c5d6;
+      --accent: #007cc3;
+      --accent-hover: #00649e;
+      --accent-soft: #e6f3fb;
+      --success: #0d7a4f;
+      --success-bg: #e7f6ef;
+      --warn: #8a5300;
+      --warn-bg: #fff5e1;
+      --warn-border: #f0cf86;
+      --danger: #b42318;
+      --danger-bg: #fef0ee;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 30, 46, 0.06), 0 1px 2px rgba(15, 30, 46, 0.04);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--header-bg);
+      color: #ffffff;
+      border-bottom: 3px solid var(--accent);
+      padding: 18px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 124, 195, 0.18);
+      border: 1px solid rgba(0, 124, 195, 0.55);
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: #b7c8da;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #dce9f5;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1080px;
+      margin: 22px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Settings Bar */
+    .settings-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 30, 46, 0.12);
+    }
+
+    /* Forms */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field input,
+    .field textarea {
+      font: inherit;
+      font-size: 0.94rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 124, 195, 0.15);
+    }
+
+    .field-sm input {
+      width: 92px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 860px) {
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .form-grid .form-submit-wrap {
+        grid-column: 1 / -1;
+      }
+      .form-grid .form-submit-wrap button {
+        width: 100%;
+      }
+    }
+
+    .bmi-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .bmi-tag.manual {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #93a6bc;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: transparent;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border-color: transparent;
+      padding: 5px 9px;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    /* Messages / Alerts */
+    .alert {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      border: 1px solid transparent;
+    }
+
+    .alert-info {
+      background: var(--accent-soft);
+      color: #094c75;
+      border-color: #b7dcf2;
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #a9dec5;
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #f3c2bc;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Summary Pills */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .stat-pill {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-subtle);
+    }
+
+    .stat-value {
+      margin-top: 2px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.89rem;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #ebf0f5;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: #f9fbfd;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Export bar */
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .export-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    @media (max-width: 720px) {
+      .export-hint {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+
+    /* Collapsible panels */
+    details.panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    details.panel summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 20px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+
+    details.panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.panel summary::after {
+      content: "+";
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    details.panel[open] summary::after {
+      content: "\2212";
+    }
+
+    details.panel[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-body {
+      padding: 18px 20px;
+    }
+
+    .bulk-textarea {
+      width: 100%;
+      min-height: 118px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      resize: vertical;
+    }
+
+    .bulk-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .file-label input[type="file"] {
+      display: none;
+    }
+
+    /* Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .code-box {
+      margin: 6px 0 0;
+      padding: 12px;
+      background: #0f1e2e;
+      color: #dbe8f5;
+      border-radius: var(--radius-sm);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 6px 0 10px;
+    }
+
+    .meta-item {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+    }
+
+    .meta-item strong {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+    }
+
+    .meta-item span {
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    /* Instructions */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 760px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .step-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-box ol {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .step-box li {
+      margin-bottom: 5px;
+    }
+
+    .step-box a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .step-box a:hover {
+      text-decoration: underline;
+    }
+
+    .rec-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.83rem;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dup-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+
+    .synced-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      border-radius: 999px;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #a9dec5;
+    }
+
+    .sync-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1.2fr 0.7fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .sync-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-radius: 999px;
+      margin-left: 8px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+
+    .sync-badge.ready {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #a9dec5;
+    }
+
+    .btn-sync {
+      background: #0d7a4f;
+      color: #ffffff;
+    }
+
+    .btn-sync:hover:not(:disabled) {
+      background: #09613f;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3L21 19H3L12 3Z" fill="#007cc3"/>
+            <path d="M12 9.5L16.2 17H7.8L12 9.5Z" fill="#0f1e2e"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Garmin Body Composition Import</h1>
+          <p>Generate Garmin Connect <code>.fit</code> &amp; <code>.csv</code> files with Weight, BMI, and Body Fat %</p>
+        </div>
+      </div>
+      <div class="privacy-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        Browser-only storage — syncs via your GitHub Actions when clicked
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Profile & Units -->
+    <section class="card" aria-label="Units and Height">
+      <div class="settings-bar">
+        <div class="field">
+          <label>Display &amp; CSV Units</label>
+          <div class="segmented" role="group" aria-label="Unit system">
+            <button type="button" id="unitImperialBtn" class="active">Imperial (lbs, ft/in)</button>
+            <button type="button" id="unitMetricBtn">Metric (kg, cm)</button>
+          </div>
+        </div>
+
+        <div class="setting-group" id="heightImperialGroup">
+          <div class="field field-sm">
+            <label for="heightFeet">Height (ft)</label>
+            <input type="number" id="heightFeet" min="2" max="8" step="1" placeholder="5">
+          </div>
+          <div class="field field-sm">
+            <label for="heightInches">Height (in)</label>
+            <input type="number" id="heightInches" min="0" max="11.9" step="0.5" placeholder="10">
+          </div>
+        </div>
+
+        <div class="setting-group hidden" id="heightMetricGroup">
+          <div class="field field-sm">
+            <label for="heightCm">Height (cm)</label>
+            <input type="number" id="heightCm" min="60" max="260" step="0.5" placeholder="178" style="width:110px">
+          </div>
+        </div>
+
+        <div class="muted" style="max-width:300px">
+          Height is used to auto-calculate BMI when you enter weight. Stored locally in this browser.
+        </div>
+      </div>
+    </section>
+
+    <!-- Add Measurement -->
+    <section class="card" aria-label="Add measurement">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Add Measurement</h2>
+          <p class="card-subtitle">Press Enter or click Add Entry. Body fat % and BMI can be left blank for weight-only logs.</p>
+        </div>
+      </div>
+
+      <form id="entryForm" class="form-grid" novalidate>
+        <div class="field">
+          <label for="entryDate">Date</label>
+          <input type="date" id="entryDate" required>
+        </div>
+
+        <div class="field">
+          <label for="entryTime">Time</label>
+          <input type="time" id="entryTime" required>
+        </div>
+
+        <div class="field">
+          <label for="entryWeight">Weight (<span id="weightUnitLabel">lbs</span>) *</label>
+          <input type="number" id="entryWeight" step="0.1" min="1" max="1500" placeholder="175.0" required>
+        </div>
+
+        <div class="field">
+          <label for="entryFat">Body Fat (%)</label>
+          <input type="number" id="entryFat" step="0.1" min="1" max="75" placeholder="18.5">
+        </div>
+
+        <div class="field">
+          <label for="entryBmi">
+            BMI
+            <span id="bmiModeBadge" class="bmi-tag">Auto</span>
+            <button type="button" id="bmiResetBtn" class="link-btn hidden">Reset</button>
+          </label>
+          <input type="number" id="entryBmi" step="0.1" min="5" max="100" placeholder="Set height">
+        </div>
+
+        <div class="form-submit-wrap">
+          <button type="submit" class="btn btn-primary">Add Entry</button>
+        </div>
+      </form>
+
+      <div id="formFeedback" class="alert hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Bulk Paste / CSV Import -->
+    <details class="panel" id="bulkPanel">
+      <summary>Bulk Paste or Import Existing CSV / TSV</summary>
+      <div class="panel-body">
+        <p class="muted" style="margin-top:0">
+          Paste rows from Excel, Google Sheets, or a CSV file in the format
+          <code>Date, Weight, Body Fat %, [BMI]</code> (comma or tab separated, header optional).
+          Headers named <code>Date, Weight, BMI, Fat</code> are also detected automatically.
+          Date-only rows default to <strong>12:00 PM</strong> local time to avoid timezone day shifts.
+        </p>
+        <div class="field">
+          <label for="bulkInput">Paste Rows</label>
+          <textarea id="bulkInput" class="bulk-textarea" placeholder="2026-12-28, 176.2, 18.8%&#10;2026-12-29, 175.8, 18.6, 25.2&#10;12/30/2026, 175.4 lbs, 18.5%"></textarea>
+        </div>
+        <div class="bulk-actions">
+          <button type="button" id="parseBulkBtn" class="btn btn-primary">Import Rows</button>
+          <label class="btn btn-secondary file-label">
+            <input type="file" id="bulkFileInput" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain">
+            Load CSV / TSV File
+          </label>
+          <button type="button" id="clearBulkBtn" class="btn btn-ghost">Clear Text</button>
+        </div>
+        <div id="bulkFeedback" class="alert hidden" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+
+    <!-- Measurements Table & Export -->
+    <section class="card" aria-label="Measurements and Export">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Measurements</h2>
+          <p class="card-subtitle">Displayed newest first. Exports are sorted chronologically (oldest first).</p>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="loadSampleBtn" class="btn btn-ghost">Load Sample Row</button>
+          <button type="button" id="clearAllBtn" class="btn btn-danger-ghost" disabled>Clear All</button>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat-pill">
+          <div class="stat-label">Entries</div>
+          <div class="stat-value" id="statCount">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Latest Weight</div>
+          <div class="stat-value" id="statWeight">—</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Latest Body Fat</div>
+          <div class="stat-value" id="statFat">—</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Latest BMI</div>
+          <div class="stat-value" id="statBmi">—</div>
+        </div>
+      </div>
+
+      <div id="dupDateWarning" class="alert alert-warn hidden" style="margin-top:0; margin-bottom:14px;">
+        <strong>Multiple entries share the same calendar date.</strong>
+        Garmin <code>.fit</code> handles multiple same-day weigh-ins cleanly via timestamps,
+        whereas Garmin Connect's <code>.csv</code> importer may reject duplicate dates.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th id="thWeight">Weight (lbs)</th>
+              <th>Body Fat %</th>
+              <th>BMI</th>
+              <th style="width:76px">Action</th>
+            </tr>
+          </thead>
+          <tbody id="entriesTbody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state">
+          No measurements yet. Add one above, paste a batch from a spreadsheet, or click <strong>Load Sample Row</strong>.
+        </div>
+      </div>
+
+      <div class="export-bar">
+        <button type="button" id="syncGithubBtn" class="btn btn-sync" disabled>
+          Sync to Garmin &amp; Sheet
+        </button>
+        <button type="button" id="downloadFitBtn" class="btn btn-primary" disabled>
+          Download .fit
+        </button>
+        <button type="button" id="downloadCsvBtn" class="btn btn-secondary" disabled>
+          Download .csv
+        </button>
+        <span class="export-hint">
+          Direct sync pushes via GitHub Actions; <code>.fit</code>/<code>.csv</code> remain offline backups.
+        </span>
+      </div>
+      <div id="syncFeedback" class="alert hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Cloud Sync Setup -->
+    <details class="panel" id="cloudSyncPanel">
+      <summary>
+        <span>Cloud Sync Setup — Push Direct to Garmin &amp; Training Log <span id="syncStatusBadge" class="sync-badge">Token needed</span></span>
+      </summary>
+      <div class="panel-body">
+        <p class="muted" style="margin-top:0">
+          Stored only in this browser's <code>localStorage</code>. Create a fine-grained GitHub PAT scoped solely to
+          <code>garmin-training-sync</code> with <strong>Actions: Read and write</strong>, paste it below, and click <strong>Save Settings</strong>.
+        </p>
+        <div class="sync-grid">
+          <div class="field">
+            <label for="ghRepo">GitHub Repo (owner/repo)</label>
+            <input type="text" id="ghRepo" value="meadowsjacobd-oss/garmin-training-sync" placeholder="owner/repo">
+          </div>
+          <div class="field">
+            <label for="ghWorkflow">Workflow File</label>
+            <input type="text" id="ghWorkflow" value="body_comp_sync.yml" placeholder="body_comp_sync.yml">
+          </div>
+          <div class="field">
+            <label for="ghBranch">Branch</label>
+            <input type="text" id="ghBranch" value="main" placeholder="main">
+          </div>
+        </div>
+        <div class="field">
+          <label for="ghToken">Fine-Grained GitHub PAT (stored locally on this device)</label>
+          <input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_...">
+        </div>
+        <div class="bulk-actions">
+          <button type="button" id="saveGhConfigBtn" class="btn btn-primary">Save Settings</button>
+          <button type="button" id="clearGhTokenBtn" class="btn btn-danger-ghost">Clear Token</button>
+        </div>
+        <div id="ghConfigFeedback" class="alert hidden" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+
+    <!-- File Preview / Inspector -->
+    <details class="panel" id="inspectorPanel">
+      <summary>File Preview &amp; Binary Inspector</summary>
+      <div class="panel-body">
+        <div class="inspector-grid">
+          <div>
+            <div class="muted" style="font-weight:700; color:var(--text);">Garmin CSV Preview</div>
+            <pre class="code-box" id="csvPreviewBox">Add measurements to preview CSV output.</pre>
+          </div>
+          <div>
+            <div class="muted" style="font-weight:700; color:var(--text);">Garmin FIT Binary Summary</div>
+            <div class="meta-grid">
+              <div class="meta-item"><strong>File Size</strong><span id="fitSizeVal">—</span></div>
+              <div class="meta-item"><strong>Records</strong><span id="fitRecordsVal">—</span></div>
+              <div class="meta-item"><strong>Header CRC-16</strong><span id="fitHeaderCrcVal">—</span></div>
+              <div class="meta-item"><strong>File CRC-16</strong><span id="fitFileCrcVal">—</span></div>
+            </div>
+            <div class="table-wrap" id="fitRecordsWrap" style="display:none;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>UTC Timestamp</th>
+                    <th>Weight (kg)</th>
+                    <th>Body Fat %</th>
+                    <th>BMI</th>
+                  </tr>
+                </thead>
+                <tbody id="fitRecordsTbody"></tbody>
+              </table>
+            </div>
+            <div id="fitEmptyInspector" class="muted" style="margin-top:8px;">
+              Add measurements to inspect encoded <code>weight_scale</code> (msg 30) records.
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Upload Instructions -->
+    <section class="card" aria-label="How to upload to Garmin Connect">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">How to Upload to Garmin Connect</h2>
+          <p class="card-subtitle">Manual file imports are available on Garmin Connect Web (desktop browser), not in the mobile app.</p>
+        </div>
+        <a class="btn btn-secondary" href="https://connect.garmin.com/modern/import-data" target="_blank" rel="noopener noreferrer">
+          Open Garmin Import Page &nearr;
+        </a>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-box">
+          <h3>.fit File Import <span class="rec-pill">Recommended</span></h3>
+          <ol>
+            <li>Click <strong>Download Garmin .fit</strong> above.</li>
+            <li>Go to <a href="https://connect.garmin.com/modern/import-data" target="_blank" rel="noopener noreferrer">connect.garmin.com/modern/import-data</a> (or click the <strong>Cloud &uarr;</strong> icon in the top-right of Garmin Connect Web).</li>
+            <li>Drop your <code>.fit</code> file into the upload box and click <strong>Import Data</strong>.</li>
+            <li>View results under <strong>Health Stats &rarr; Weight</strong>.</li>
+          </ol>
+        </div>
+        <div class="step-box">
+          <h3>.csv File Import (Alternative)</h3>
+          <ol>
+            <li>Click <strong>Download Garmin .csv</strong> above. Do not re-save it in Excel (Excel can alter quotes/headers).</li>
+            <li>Upload it on the same Garmin Connect <strong>Import Data</strong> page.</li>
+            <li>When prompted, match the units (<strong>US / Imperial</strong> for lbs, <strong>Metric</strong> for kg) and date format (<code>yyyy-mm-dd</code>).</li>
+            <li>Note: Garmin rejects CSV dates that already have a logged weight on Connect, and blank BMI/Fat cells are exported as <code>"0"</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function (global) {
+      "use strict";
+
+      const KG_PER_LB = 0.45359237;
+      const CM_PER_INCH = 2.54;
+      const FIT_EPOCH_MS = Date.UTC(1989, 11, 31, 0, 0, 0);
+      const FIT_PROFILE_VERSION = 21115; // SDK 21.115.00 (adds weight_scale bmi field #13)
+      const STORAGE_KEY = "garmin_bf_import_v1";
+      const GH_SYNC_KEY = "garmin_bf_gh_sync_v1";
+      const DEFAULT_GH_REPO = "meadowsjacobd-oss/garmin-training-sync";
+      const DEFAULT_GH_WORKFLOW = "body_comp_sync.yml";
+      const DEFAULT_GH_BRANCH = "main";
+
+      const CRC_TABLE = [
+        0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,
+        0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400
+      ];
+
+      function fitCrc16(bytes, start = 0, end = bytes.length) {
+        let crc = 0;
+        for (let i = start; i < end; i++) {
+          const b = bytes[i];
+          let tmp = CRC_TABLE[crc & 0x0F];
+          crc = ((crc >> 4) & 0x0FFF) ^ tmp ^ CRC_TABLE[b & 0x0F];
+          tmp = CRC_TABLE[crc & 0x0F];
+          crc = ((crc >> 4) & 0x0FFF) ^ tmp ^ CRC_TABLE[(b >> 4) & 0x0F];
+        }
+        return crc & 0xFFFF;
+      }
+
+      function lbsToKg(lbs) {
+        return lbs * KG_PER_LB;
+      }
+
+      function kgToLbs(kg) {
+        return kg / KG_PER_LB;
+      }
+
+      function calculateBmiFromMetric(weightKg, heightCm) {
+        if (!Number.isFinite(weightKg) || !Number.isFinite(heightCm) || weightKg <= 0 || heightCm <= 0) {
+          return null;
+        }
+        const m = heightCm / 100;
+        return Math.round((weightKg / (m * m)) * 10) / 10;
+      }
+
+      function calculateBmiFromImperial(weightLbs, totalInches) {
+        if (!Number.isFinite(weightLbs) || !Number.isFinite(totalInches) || weightLbs <= 0 || totalInches <= 0) {
+          return null;
+        }
+        return Math.round(((weightLbs * 703) / (totalInches * totalInches)) * 10) / 10;
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function parseLocalDateTimeToDate(dateStr, timeStr) {
+        const dParts = String(dateStr || "").split("-").map(Number);
+        const tParts = String(timeStr || "12:00").split(":").map(Number);
+        const year = dParts[0];
+        const month = dParts[1];
+        const day = dParts[2];
+        const hour = Number.isFinite(tParts[0]) ? tParts[0] : 12;
+        const minute = Number.isFinite(tParts[1]) ? tParts[1] : 0;
+        return new Date(year, month - 1, day, hour, minute, 0, 0);
+      }
+
+      function toFitTimestamp(dateObj) {
+        return Math.floor((dateObj.getTime() - FIT_EPOCH_MS) / 1000) >>> 0;
+      }
+
+      function sortEntriesAsc(entries) {
+        return entries.slice().sort(function (a, b) {
+          const da = parseLocalDateTimeToDate(a.date, a.time).getTime();
+          const db = parseLocalDateTimeToDate(b.date, b.time).getTime();
+          return da - db;
+        });
+      }
+
+      function sortEntriesDesc(entries) {
+        return sortEntriesAsc(entries).reverse();
+      }
+
+      function buildFitFile(entries, nowDate) {
+        const sorted = sortEntriesAsc(entries);
+        const dataBytes = [];
+
+        function pushU8(v) {
+          dataBytes.push(v & 0xFF);
+        }
+
+        function pushU16LE(v) {
+          dataBytes.push(v & 0xFF, (v >>> 8) & 0xFF);
+        }
+
+        function pushU32LE(v) {
+          dataBytes.push(
+            v & 0xFF,
+            (v >>> 8) & 0xFF,
+            (v >>> 16) & 0xFF,
+            (v >>> 24) & 0xFF
+          );
+        }
+
+        // Definition Message 0: file_id (Global Msg Num 0, Local Msg Type 0)
+        pushU8(0x40);       // Record header: definition message, local type 0
+        pushU8(0x00);       // Reserved
+        pushU8(0x00);       // Architecture: Little-Endian
+        pushU16LE(0);       // Global message number: file_id (0)
+        pushU8(5);          // Field count
+        // [fieldNum, size, baseType]
+        pushU8(0); pushU8(1); pushU8(0x00); // type (enum)
+        pushU8(1); pushU8(2); pushU8(0x84); // manufacturer (uint16)
+        pushU8(2); pushU8(2); pushU8(0x84); // product (uint16)
+        pushU8(3); pushU8(4); pushU8(0x8C); // serial_number (uint32z)
+        pushU8(4); pushU8(4); pushU8(0x86); // time_created (uint32)
+
+        // Data Message 0: file_id (Local Msg Type 0)
+        const createdTs = toFitTimestamp(nowDate || new Date());
+        pushU8(0x00);             // Record header: data message, local type 0
+        pushU8(9);                // type: weight (9)
+        pushU16LE(1);             // manufacturer: Garmin (1)
+        pushU16LE(2429);          // product: Garmin Index Smart Scale (2429)
+        pushU32LE(12345);         // serial_number (non-zero uint32z)
+        pushU32LE(createdTs);     // time_created
+
+        // Definition Message 1: weight_scale (Global Msg Num 30, Local Msg Type 1)
+        pushU8(0x41);       // Record header: definition message, local type 1
+        pushU8(0x00);       // Reserved
+        pushU8(0x00);       // Architecture: Little-Endian
+        pushU16LE(30);      // Global message number: weight_scale (30)
+        pushU8(4);          // Field count
+        pushU8(253); pushU8(4); pushU8(0x86); // timestamp (uint32)
+        pushU8(0);   pushU8(2); pushU8(0x84); // weight (uint16, scale 100, kg)
+        pushU8(1);   pushU8(2); pushU8(0x84); // percent_fat (uint16, scale 100, %)
+        pushU8(13);  pushU8(2); pushU8(0x84); // bmi (uint16, scale 10, kg/m^2)
+
+        const decodedRecords = [];
+
+        // Data Messages 1: weight_scale (Local Msg Type 1)
+        for (let i = 0; i < sorted.length; i++) {
+          const entry = sorted[i];
+          const dt = parseLocalDateTimeToDate(entry.date, entry.time);
+          const fitTs = toFitTimestamp(dt);
+
+          const rawWeightScaled = Math.round(entry.weightKg * 100);
+          const weightScaled = (Number.isFinite(rawWeightScaled) && rawWeightScaled >= 1 && rawWeightScaled <= 65534)
+            ? rawWeightScaled
+            : 0xFFFF;
+
+          let fatScaled = 0xFFFF;
+          if (entry.fatPct !== null && entry.fatPct !== undefined && Number.isFinite(entry.fatPct)) {
+            const candidate = Math.round(entry.fatPct * 100);
+            if (candidate >= 0 && candidate <= 10000) {
+              fatScaled = candidate;
+            }
+          }
+
+          let bmiScaled = 0xFFFF;
+          if (entry.bmi !== null && entry.bmi !== undefined && Number.isFinite(entry.bmi)) {
+            const candidate = Math.round(entry.bmi * 10);
+            if (candidate >= 1 && candidate <= 65534) {
+              bmiScaled = candidate;
+            }
+          }
+
+          pushU8(0x01);           // Record header: data message, local type 1
+          pushU32LE(fitTs);
+          pushU16LE(weightScaled);
+          pushU16LE(fatScaled);
+          pushU16LE(bmiScaled);
+
+          decodedRecords.push({
+            fitTimestamp: fitTs,
+            utcIso: dt.toISOString().replace(".000Z", "Z"),
+            weightKg: weightScaled === 0xFFFF ? null : weightScaled / 100,
+            fatPct: fatScaled === 0xFFFF ? null : fatScaled / 100,
+            bmi: bmiScaled === 0xFFFF ? null : bmiScaled / 10
+          });
+        }
+
+        const dataRecords = new Uint8Array(dataBytes);
+
+        // 14-Byte File Header
+        const header = new Uint8Array(14);
+        header[0] = 14;                                 // Header size (0x0E)
+        header[1] = 0x20;                               // Protocol version 2.0
+        header[2] = FIT_PROFILE_VERSION & 0xFF;         // Profile version LSB (0x7B)
+        header[3] = (FIT_PROFILE_VERSION >>> 8) & 0xFF; // Profile version MSB (0x52)
+        const dataLen = dataRecords.length;
+        header[4] = dataLen & 0xFF;
+        header[5] = (dataLen >>> 8) & 0xFF;
+        header[6] = (dataLen >>> 16) & 0xFF;
+        header[7] = (dataLen >>> 24) & 0xFF;
+        header[8] = 0x2E;  // '.'
+        header[9] = 0x46;  // 'F'
+        header[10] = 0x49; // 'I'
+        header[11] = 0x54; // 'T'
+        const headerCrc = fitCrc16(header, 0, 12);
+        header[12] = headerCrc & 0xFF;
+        header[13] = (headerCrc >>> 8) & 0xFF;
+
+        // Trailing 2-Byte File CRC (over data records)
+        const fileCrc = fitCrc16(dataRecords, 0, dataRecords.length);
+
+        const bytes = new Uint8Array(14 + dataRecords.length + 2);
+        bytes.set(header, 0);
+        bytes.set(dataRecords, 14);
+        bytes[14 + dataRecords.length] = fileCrc & 0xFF;
+        bytes[14 + dataRecords.length + 1] = (fileCrc >>> 8) & 0xFF;
+
+        return {
+          bytes: bytes,
+          headerCrc: headerCrc,
+          fileCrc: fileCrc,
+          dataSize: dataRecords.length,
+          records: decodedRecords
+        };
+      }
+
+      function buildCsvText(entries, unit) {
+        const sorted = sortEntriesAsc(entries);
+        const lines = ["Body", "Date,Weight,BMI,Fat"];
+        for (let i = 0; i < sorted.length; i++) {
+          const entry = sorted[i];
+          const weightVal = unit === "imperial" ? kgToLbs(entry.weightKg) : entry.weightKg;
+          const weightStr = weightVal.toFixed(1);
+          const bmiStr = (entry.bmi !== null && entry.bmi !== undefined && Number.isFinite(entry.bmi))
+            ? entry.bmi.toFixed(1)
+            : "0";
+          const fatStr = (entry.fatPct !== null && entry.fatPct !== undefined && Number.isFinite(entry.fatPct))
+            ? entry.fatPct.toFixed(1)
+            : "0";
+          lines.push('"' + entry.date + '","' + weightStr + '","' + bmiStr + '","' + fatStr + '"');
+        }
+        return lines.join("\n");
+      }
+
+      function splitDelimitedLine(line, delimiter) {
+        const result = [];
+        let current = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delimiter && !inQuotes) {
+            result.push(current.trim());
+            current = "";
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      function parseFlexibleDateTime(raw) {
+        const s = String(raw || "").trim().replace(/^["']|["']$/g, "");
+        if (!s) return null;
+
+        // YYYY-MM-DD [HH:MM[:SS]] or YYYY-MM-DDTHH:MM[:SS]
+        let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::\d{2})?)?$/);
+        if (m) {
+          const year = Number(m[1]);
+          const month = Number(m[2]);
+          const day = Number(m[3]);
+          const hour = m[4] !== undefined ? Number(m[4]) : 12;
+          const minute = m[5] !== undefined ? Number(m[5]) : 0;
+          if (!isValidCalendarDate(year, month, day) || hour > 23 || minute > 59) return null;
+          return {
+            date: year + "-" + pad2(month) + "-" + pad2(day),
+            time: pad2(hour) + ":" + pad2(minute)
+          };
+        }
+
+        // MM/DD/YYYY [HH:MM[:SS]] [AM|PM]
+        m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(AM|PM))?)?$/i);
+        if (m) {
+          const month = Number(m[1]);
+          const day = Number(m[2]);
+          const year = Number(m[3]);
+          let hour = m[4] !== undefined ? Number(m[4]) : 12;
+          const minute = m[5] !== undefined ? Number(m[5]) : 0;
+          const ampm = m[6] ? m[6].toUpperCase() : null;
+          if (ampm) {
+            if (hour < 1 || hour > 12) return null;
+            if (ampm === "PM" && hour < 12) hour += 12;
+            if (ampm === "AM" && hour === 12) hour = 0;
+          }
+          if (!isValidCalendarDate(year, month, day) || hour > 23 || minute > 59) return null;
+          return {
+            date: year + "-" + pad2(month) + "-" + pad2(day),
+            time: pad2(hour) + ":" + pad2(minute)
+          };
+        }
+
+        return null;
+      }
+
+      function isValidCalendarDate(year, month, day) {
+        if (year < 1990 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+          return false;
+        }
+        const test = new Date(year, month - 1, day);
+        return test.getFullYear() === year && test.getMonth() === month - 1 && test.getDate() === day;
+      }
+
+      function parseNumericToken(raw, defaultUnit) {
+        const cleaned = String(raw || "")
+          .trim()
+          .replace(/^["']|["']$/g, "")
+          .toLowerCase();
+        if (!cleaned) return { value: null, detectedUnit: null };
+
+        let detectedUnit = null;
+        if (/\b(?:lbs?|pounds?)\b/.test(cleaned) || /(?:lbs?|pounds?)$/.test(cleaned)) {
+          detectedUnit = "imperial";
+        } else if (/\b(?:kgs?|kilograms?)\b/.test(cleaned) || /(?:kgs?|kilograms?)$/.test(cleaned)) {
+          detectedUnit = "metric";
+        }
+
+        const stripped = cleaned.replace(/[%a-z\s]/g, "");
+        if (!stripped) return { value: null, detectedUnit: detectedUnit };
+        const num = Number(stripped);
+        if (!Number.isFinite(num)) return { value: NaN, detectedUnit: detectedUnit };
+        return { value: num, detectedUnit: detectedUnit || defaultUnit || null };
+      }
+
+      function parseBulkRows(text, unit, heightCm) {
+        const rawLines = String(text || "")
+          .replace(/^\uFEFF/, "")
+          .split(/\r?\n/);
+
+        const entries = [];
+        const skipped = [];
+        let columnOrder = { date: 0, weight: 1, fat: 2, bmi: 3, time: -1 };
+
+        for (let i = 0; i < rawLines.length; i++) {
+          const line = rawLines[i].trim();
+          if (!line) continue;
+
+          // Skip Garmin CSV "Body" title row
+          if (/^"?body"?$/i.test(line)) continue;
+
+          const delimiter = line.includes("\t") ? "\t" : ",";
+          const cols = splitDelimitedLine(line, delimiter);
+          if (cols.length < 2) {
+            skipped.push({ lineNumber: i + 1, text: line, reason: "Need at least Date and Weight" });
+            continue;
+          }
+
+          // Detect header row & column ordering
+          const firstLower = cols[0].toLowerCase().replace(/[^a-z]/g, "");
+          if (firstLower === "date" || firstLower === "day" || firstLower === "timestamp") {
+            const nextOrder = { date: -1, weight: -1, fat: -1, bmi: -1, time: -1 };
+            for (let c = 0; c < cols.length; c++) {
+              const h = cols[c].toLowerCase();
+              if (nextOrder.date === -1 && (h.includes("date") || h.includes("timestamp"))) nextOrder.date = c;
+              else if (nextOrder.time === -1 && h.includes("time")) nextOrder.time = c;
+              else if (nextOrder.weight === -1 && h.includes("weight")) nextOrder.weight = c;
+              else if (nextOrder.fat === -1 && (h.includes("fat") || h.includes("bf"))) nextOrder.fat = c;
+              else if (nextOrder.bmi === -1 && h.includes("bmi")) nextOrder.bmi = c;
+            }
+            if (nextOrder.date !== -1 && nextOrder.weight !== -1) {
+              columnOrder = nextOrder;
+            }
+            continue;
+          }
+
+          const rawDate = cols[columnOrder.date];
+          const dt = parseFlexibleDateTime(rawDate);
+          if (!dt) {
+            skipped.push({ lineNumber: i + 1, text: line, reason: "Unrecognized date" });
+            continue;
+          }
+
+          if (columnOrder.time !== -1 && cols[columnOrder.time]) {
+            const tm = String(cols[columnOrder.time]).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(AM|PM))?$/i);
+            if (tm) {
+              let hh = Number(tm[1]);
+              const mm = Number(tm[2]);
+              const ampm = tm[3] ? tm[3].toUpperCase() : null;
+              if (ampm) {
+                if (ampm === "PM" && hh < 12) hh += 12;
+                if (ampm === "AM" && hh === 12) hh = 0;
+              }
+              if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+                dt.time = pad2(hh) + ":" + pad2(mm);
+              }
+            }
+          }
+
+          const wParsed = parseNumericToken(cols[columnOrder.weight], unit);
+          if (wParsed.value === null || !Number.isFinite(wParsed.value) || wParsed.value <= 0) {
+            skipped.push({ lineNumber: i + 1, text: line, reason: "Invalid weight" });
+            continue;
+          }
+
+          const weightKg = wParsed.detectedUnit === "metric" ? wParsed.value : lbsToKg(wParsed.value);
+
+          let fatPct = null;
+          if (columnOrder.fat !== -1 && cols[columnOrder.fat] !== undefined && cols[columnOrder.fat] !== "") {
+            const fParsed = parseNumericToken(cols[columnOrder.fat], null);
+            if (!Number.isFinite(fParsed.value)) {
+              skipped.push({ lineNumber: i + 1, text: line, reason: "Invalid body fat %" });
+              continue;
+            }
+            if (fParsed.value !== null && fParsed.value > 0 && fParsed.value <= 100) {
+              fatPct = Math.round(fParsed.value * 10) / 10;
+            }
+          }
+
+          let bmi = null;
+          if (columnOrder.bmi !== -1 && cols[columnOrder.bmi] !== undefined && cols[columnOrder.bmi] !== "") {
+            const bParsed = parseNumericToken(cols[columnOrder.bmi], null);
+            if (bParsed.value !== null && Number.isFinite(bParsed.value) && bParsed.value > 0) {
+              bmi = Math.round(bParsed.value * 10) / 10;
+            }
+          }
+
+          if (bmi === null && heightCm && heightCm > 0) {
+            bmi = calculateBmiFromMetric(weightKg, heightCm);
+          }
+
+          entries.push({
+            id: "e_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 7),
+            date: dt.date,
+            time: dt.time,
+            weightKg: weightKg,
+            fatPct: fatPct,
+            bmi: bmi
+          });
+        }
+
+        return { entries: entries, skipped: skipped };
+      }
+
+      function findDuplicateDates(entries) {
+        const counts = Object.create(null);
+        for (let i = 0; i < entries.length; i++) {
+          const d = entries[i].date;
+          counts[d] = (counts[d] || 0) + 1;
+        }
+        const dups = new Set();
+        Object.keys(counts).forEach(function (d) {
+          if (counts[d] > 1) dups.add(d);
+        });
+        return dups;
+      }
+
+      // Expose pure core functions for verification / inspection
+      global.GarminImportCore = {
+        FIT_EPOCH_MS: FIT_EPOCH_MS,
+        FIT_PROFILE_VERSION: FIT_PROFILE_VERSION,
+        KG_PER_LB: KG_PER_LB,
+        CM_PER_INCH: CM_PER_INCH,
+        fitCrc16: fitCrc16,
+        lbsToKg: lbsToKg,
+        kgToLbs: kgToLbs,
+        calculateBmiFromMetric: calculateBmiFromMetric,
+        calculateBmiFromImperial: calculateBmiFromImperial,
+        parseLocalDateTimeToDate: parseLocalDateTimeToDate,
+        toFitTimestamp: toFitTimestamp,
+        buildFitFile: buildFitFile,
+        buildCsvText: buildCsvText,
+        parseBulkRows: parseBulkRows,
+        findDuplicateDates: findDuplicateDates
+      };
+
+      // Stop here if running outside a browser (e.g., Node.js verification)
+      if (typeof document === "undefined") return;
+
+      // ---------- UI Controller ----------
+      const state = {
+        unit: "imperial",
+        heightCm: null,
+        entries: [],
+        bmiManual: false
+      };
+
+      const el = {
+        unitImperialBtn: document.getElementById("unitImperialBtn"),
+        unitMetricBtn: document.getElementById("unitMetricBtn"),
+        heightImperialGroup: document.getElementById("heightImperialGroup"),
+        heightMetricGroup: document.getElementById("heightMetricGroup"),
+        heightFeet: document.getElementById("heightFeet"),
+        heightInches: document.getElementById("heightInches"),
+        heightCm: document.getElementById("heightCm"),
+        entryForm: document.getElementById("entryForm"),
+        entryDate: document.getElementById("entryDate"),
+        entryTime: document.getElementById("entryTime"),
+        entryWeight: document.getElementById("entryWeight"),
+        weightUnitLabel: document.getElementById("weightUnitLabel"),
+        entryFat: document.getElementById("entryFat"),
+        entryBmi: document.getElementById("entryBmi"),
+        bmiModeBadge: document.getElementById("bmiModeBadge"),
+        bmiResetBtn: document.getElementById("bmiResetBtn"),
+        formFeedback: document.getElementById("formFeedback"),
+        bulkInput: document.getElementById("bulkInput"),
+        parseBulkBtn: document.getElementById("parseBulkBtn"),
+        bulkFileInput: document.getElementById("bulkFileInput"),
+        clearBulkBtn: document.getElementById("clearBulkBtn"),
+        bulkFeedback: document.getElementById("bulkFeedback"),
+        loadSampleBtn: document.getElementById("loadSampleBtn"),
+        clearAllBtn: document.getElementById("clearAllBtn"),
+        statCount: document.getElementById("statCount"),
+        statWeight: document.getElementById("statWeight"),
+        statFat: document.getElementById("statFat"),
+        statBmi: document.getElementById("statBmi"),
+        dupDateWarning: document.getElementById("dupDateWarning"),
+        thWeight: document.getElementById("thWeight"),
+        entriesTbody: document.getElementById("entriesTbody"),
+        emptyState: document.getElementById("emptyState"),
+        syncGithubBtn: document.getElementById("syncGithubBtn"),
+        syncFeedback: document.getElementById("syncFeedback"),
+        cloudSyncPanel: document.getElementById("cloudSyncPanel"),
+        syncStatusBadge: document.getElementById("syncStatusBadge"),
+        ghRepo: document.getElementById("ghRepo"),
+        ghWorkflow: document.getElementById("ghWorkflow"),
+        ghBranch: document.getElementById("ghBranch"),
+        ghToken: document.getElementById("ghToken"),
+        saveGhConfigBtn: document.getElementById("saveGhConfigBtn"),
+        clearGhTokenBtn: document.getElementById("clearGhTokenBtn"),
+        ghConfigFeedback: document.getElementById("ghConfigFeedback"),
+        downloadFitBtn: document.getElementById("downloadFitBtn"),
+        downloadCsvBtn: document.getElementById("downloadCsvBtn"),
+        csvPreviewBox: document.getElementById("csvPreviewBox"),
+        fitSizeVal: document.getElementById("fitSizeVal"),
+        fitRecordsVal: document.getElementById("fitRecordsVal"),
+        fitHeaderCrcVal: document.getElementById("fitHeaderCrcVal"),
+        fitFileCrcVal: document.getElementById("fitFileCrcVal"),
+        fitRecordsWrap: document.getElementById("fitRecordsWrap"),
+        fitRecordsTbody: document.getElementById("fitRecordsTbody"),
+        fitEmptyInspector: document.getElementById("fitEmptyInspector")
+      };
+
+      function getTodayDateString() {
+        const now = new Date();
+        return now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+      }
+
+      function getNowTimeString() {
+        const now = new Date();
+        return pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+      }
+
+      function formatHex16(v) {
+        return "0x" + v.toString(16).toUpperCase().padStart(4, "0");
+      }
+
+      function showAlert(node, type, message) {
+        node.className = "alert alert-" + type;
+        node.textContent = message;
+      }
+
+      function hideAlert(node) {
+        node.className = "alert hidden";
+        node.textContent = "";
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            unit: state.unit,
+            heightCm: state.heightCm,
+            entries: state.entries
+          }));
+        } catch (_err) {
+          // Ignore storage quota or privacy-mode errors
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.unit === "imperial" || parsed.unit === "metric")) {
+            state.unit = parsed.unit;
+          }
+          if (parsed && typeof parsed.heightCm === "number" && Number.isFinite(parsed.heightCm) && parsed.heightCm > 0) {
+            state.heightCm = parsed.heightCm;
+          }
+          if (parsed && Array.isArray(parsed.entries)) {
+            state.entries = parsed.entries.filter(function (e) {
+              return e && typeof e.date === "string" && typeof e.weightKg === "number" && Number.isFinite(e.weightKg) && e.weightKg > 0;
+            }).map(function (e, idx) {
+              return {
+                id: typeof e.id === "string" ? e.id : "loaded_" + idx,
+                date: e.date,
+                time: typeof e.time === "string" ? e.time : "12:00",
+                weightKg: e.weightKg,
+                fatPct: (typeof e.fatPct === "number" && Number.isFinite(e.fatPct)) ? e.fatPct : null,
+                bmi: (typeof e.bmi === "number" && Number.isFinite(e.bmi)) ? e.bmi : null,
+                synced: Boolean(e.synced)
+              };
+            });
+          }
+        } catch (_err) {
+          // Ignore corrupted localStorage
+        }
+      }
+
+      const ghState = {
+        repo: DEFAULT_GH_REPO,
+        workflow: DEFAULT_GH_WORKFLOW,
+        branch: DEFAULT_GH_BRANCH,
+        token: ""
+      };
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(GH_SYNC_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.repo === "string" && parsed.repo.trim()) ghState.repo = parsed.repo.trim();
+            if (typeof parsed.workflow === "string" && parsed.workflow.trim()) ghState.workflow = parsed.workflow.trim();
+            if (typeof parsed.branch === "string" && parsed.branch.trim()) ghState.branch = parsed.branch.trim();
+            if (typeof parsed.token === "string") ghState.token = parsed.token.trim();
+          }
+        } catch (_err) {
+          // Ignore corrupted config
+        }
+      }
+
+      function saveGhConfig() {
+        try {
+          localStorage.setItem(GH_SYNC_KEY, JSON.stringify(ghState));
+        } catch (_err) {
+          // Ignore storage errors
+        }
+      }
+
+      function updateGhConfigUi() {
+        el.ghRepo.value = ghState.repo;
+        el.ghWorkflow.value = ghState.workflow;
+        el.ghBranch.value = ghState.branch;
+        el.ghToken.value = ghState.token;
+        const ready = Boolean(ghState.repo && ghState.workflow && ghState.branch && ghState.token);
+        el.syncStatusBadge.textContent = ready ? "Ready" : "Token needed";
+        el.syncStatusBadge.classList.toggle("ready", ready);
+      }
+
+      function formatLocalIsoWithOffset(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = pad2(dateObj.getMonth() + 1);
+        const d = pad2(dateObj.getDate());
+        const hh = pad2(dateObj.getHours());
+        const mm = pad2(dateObj.getMinutes());
+        const ss = pad2(dateObj.getSeconds());
+        const offMin = -dateObj.getTimezoneOffset();
+        const sign = offMin >= 0 ? "+" : "-";
+        const absMin = Math.abs(offMin);
+        return y + "-" + m + "-" + d + "T" + hh + ":" + mm + ":" + ss + sign + pad2(Math.floor(absMin / 60)) + ":" + pad2(absMin % 60);
+      }
+
+      function showSyncAlertWithLink(type, prefixText, linkUrl, linkText) {
+        el.syncFeedback.className = "alert alert-" + type;
+        el.syncFeedback.textContent = prefixText;
+        if (linkUrl && linkText) {
+          el.syncFeedback.appendChild(document.createTextNode(" "));
+          const a = document.createElement("a");
+          a.href = linkUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = linkText;
+          a.style.color = "inherit";
+          a.style.fontWeight = "700";
+          a.style.textDecoration = "underline";
+          el.syncFeedback.appendChild(a);
+        }
+      }
+
+      function syncHeightInputsFromState() {
+        if (state.heightCm && state.heightCm > 0) {
+          const totalInches = state.heightCm / CM_PER_INCH;
+          const feet = Math.floor(totalInches / 12);
+          let inches = Math.round((totalInches - feet * 12) * 2) / 2;
+          let adjFeet = feet;
+          if (inches >= 12) {
+            adjFeet += 1;
+            inches = 0;
+          }
+          el.heightFeet.value = String(adjFeet);
+          el.heightInches.value = String(inches);
+          el.heightCm.value = (Math.round(state.heightCm * 10) / 10).toString();
+        } else {
+          el.heightFeet.value = "";
+          el.heightInches.value = "";
+          el.heightCm.value = "";
+        }
+      }
+
+      function updateHeightFromInputs() {
+        if (state.unit === "imperial") {
+          const ft = parseFloat(el.heightFeet.value);
+          const inch = el.heightInches.value === "" ? 0 : parseFloat(el.heightInches.value);
+          if (Number.isFinite(ft) && ft > 0 && Number.isFinite(inch) && inch >= 0) {
+            state.heightCm = (ft * 12 + inch) * CM_PER_INCH;
+          } else {
+            state.heightCm = null;
+          }
+        } else {
+          const cm = parseFloat(el.heightCm.value);
+          state.heightCm = (Number.isFinite(cm) && cm > 0) ? cm : null;
+        }
+        saveState();
+        updateLiveBmi();
+      }
+
+      function updateUnitUi() {
+        const isImp = state.unit === "imperial";
+        el.unitImperialBtn.classList.toggle("active", isImp);
+        el.unitMetricBtn.classList.toggle("active", !isImp);
+        el.heightImperialGroup.classList.toggle("hidden", !isImp);
+        el.heightMetricGroup.classList.toggle("hidden", isImp);
+        el.weightUnitLabel.textContent = isImp ? "lbs" : "kg";
+        el.thWeight.textContent = isImp ? "Weight (lbs)" : "Weight (kg)";
+        el.entryWeight.placeholder = isImp ? "175.0" : "79.4";
+        syncHeightInputsFromState();
+        updateLiveBmi();
+        render();
+      }
+
+      function setUnit(nextUnit) {
+        if (state.unit === nextUnit) return;
+        const currentWeight = parseFloat(el.entryWeight.value);
+        state.unit = nextUnit;
+        if (Number.isFinite(currentWeight) && currentWeight > 0) {
+          const converted = nextUnit === "imperial" ? kgToLbs(currentWeight) : lbsToKg(currentWeight);
+          el.entryWeight.value = converted.toFixed(1);
+        }
+        saveState();
+        updateUnitUi();
+      }
+
+      function setBmiMode(manual) {
+        state.bmiManual = manual;
+        if (manual) {
+          el.bmiModeBadge.textContent = "Manual";
+          el.bmiModeBadge.classList.add("manual");
+          el.bmiResetBtn.classList.remove("hidden");
+        } else {
+          el.bmiModeBadge.textContent = "Auto";
+          el.bmiModeBadge.classList.remove("manual");
+          el.bmiResetBtn.classList.add("hidden");
+        }
+      }
+
+      function updateLiveBmi() {
+        if (state.bmiManual) return;
+        const weightVal = parseFloat(el.entryWeight.value);
+        if (!Number.isFinite(weightVal) || weightVal <= 0 || !state.heightCm) {
+          el.entryBmi.value = "";
+          el.entryBmi.placeholder = state.heightCm ? "Auto" : "Set height";
+          return;
+        }
+        const bmi = state.unit === "imperial"
+          ? calculateBmiFromImperial(weightVal, state.heightCm / CM_PER_INCH)
+          : calculateBmiFromMetric(weightVal, state.heightCm);
+        el.entryBmi.value = bmi !== null ? bmi.toFixed(1) : "";
+      }
+
+      function render() {
+        const isImp = state.unit === "imperial";
+        const count = state.entries.length;
+        const hasEntries = count > 0;
+
+        el.statCount.textContent = String(count);
+        el.clearAllBtn.disabled = !hasEntries;
+        el.syncGithubBtn.disabled = !hasEntries;
+        el.downloadFitBtn.disabled = !hasEntries;
+        el.downloadCsvBtn.disabled = !hasEntries;
+        el.emptyState.classList.toggle("hidden", hasEntries);
+
+        const unsyncedCount = state.entries.filter(function (item) { return !item.synced; }).length;
+        if (!hasEntries || unsyncedCount === 0) {
+          el.syncGithubBtn.textContent = "Sync to Garmin & Sheet";
+        } else {
+          el.syncGithubBtn.textContent = "Sync to Garmin & Sheet (" + unsyncedCount + " new)";
+        }
+
+        const desc = sortEntriesDesc(state.entries);
+        const dupDates = findDuplicateDates(state.entries);
+        el.dupDateWarning.classList.toggle("hidden", dupDates.size === 0);
+
+        if (hasEntries) {
+          const latest = desc[0];
+          const lw = isImp ? kgToLbs(latest.weightKg) : latest.weightKg;
+          el.statWeight.textContent = lw.toFixed(1) + (isImp ? " lbs" : " kg");
+          el.statFat.textContent = latest.fatPct !== null ? latest.fatPct.toFixed(1) + "%" : "—";
+          el.statBmi.textContent = latest.bmi !== null ? latest.bmi.toFixed(1) : "—";
+        } else {
+          el.statWeight.textContent = "—";
+          el.statFat.textContent = "—";
+          el.statBmi.textContent = "—";
+        }
+
+        // Render main table (newest first)
+        el.entriesTbody.innerHTML = "";
+        for (let i = 0; i < desc.length; i++) {
+          const entry = desc[i];
+          const tr = document.createElement("tr");
+
+          const tdDate = document.createElement("td");
+          tdDate.textContent = entry.date;
+          if (entry.synced) {
+            const sTag = document.createElement("span");
+            sTag.className = "synced-tag";
+            sTag.textContent = "Synced";
+            tdDate.appendChild(sTag);
+          }
+          if (dupDates.has(entry.date)) {
+            const tag = document.createElement("span");
+            tag.className = "dup-tag";
+            tag.textContent = "Same day";
+            tdDate.appendChild(tag);
+          }
+
+          const tdTime = document.createElement("td");
+          tdTime.textContent = entry.time;
+
+          const tdWeight = document.createElement("td");
+          const wDisplay = isImp ? kgToLbs(entry.weightKg) : entry.weightKg;
+          tdWeight.textContent = wDisplay.toFixed(1);
+
+          const tdFat = document.createElement("td");
+          tdFat.textContent = entry.fatPct !== null ? entry.fatPct.toFixed(1) + "%" : "—";
+
+          const tdBmi = document.createElement("td");
+          tdBmi.textContent = entry.bmi !== null ? entry.bmi.toFixed(1) : "—";
+
+          const tdAction = document.createElement("td");
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger-ghost";
+          delBtn.textContent = "Delete";
+          delBtn.setAttribute("aria-label", "Delete entry from " + entry.date);
+          delBtn.addEventListener("click", function () {
+            state.entries = state.entries.filter(function (item) {
+              return item.id !== entry.id;
+            });
+            saveState();
+            render();
+          });
+          tdAction.appendChild(delBtn);
+
+          tr.appendChild(tdDate);
+          tr.appendChild(tdTime);
+          tr.appendChild(tdWeight);
+          tr.appendChild(tdFat);
+          tr.appendChild(tdBmi);
+          tr.appendChild(tdAction);
+          el.entriesTbody.appendChild(tr);
+        }
+
+        // Render File Preview / Inspector
+        if (hasEntries) {
+          el.csvPreviewBox.textContent = buildCsvText(state.entries, state.unit);
+          const fit = buildFitFile(state.entries);
+          el.fitSizeVal.textContent = fit.bytes.length + " bytes";
+          el.fitRecordsVal.textContent = fit.records.length + " weight_scale";
+          el.fitHeaderCrcVal.textContent = formatHex16(fit.headerCrc);
+          el.fitFileCrcVal.textContent = formatHex16(fit.fileCrc);
+
+          el.fitRecordsTbody.innerHTML = "";
+          for (let i = 0; i < fit.records.length; i++) {
+            const rec = fit.records[i];
+            const tr = document.createElement("tr");
+
+            const tdUtc = document.createElement("td");
+            tdUtc.textContent = rec.utcIso;
+            tdUtc.style.fontFamily = "var(--mono)";
+            tdUtc.style.fontSize = "0.78rem";
+
+            const tdKg = document.createElement("td");
+            tdKg.textContent = rec.weightKg !== null ? rec.weightKg.toFixed(2) : "—";
+
+            const tdFat = document.createElement("td");
+            tdFat.textContent = rec.fatPct !== null ? rec.fatPct.toFixed(2) + "%" : "invalid (0xFFFF)";
+
+            const tdBmi = document.createElement("td");
+            tdBmi.textContent = rec.bmi !== null ? rec.bmi.toFixed(1) : "invalid (0xFFFF)";
+
+            tr.appendChild(tdUtc);
+            tr.appendChild(tdKg);
+            tr.appendChild(tdFat);
+            tr.appendChild(tdBmi);
+            el.fitRecordsTbody.appendChild(tr);
+          }
+          el.fitRecordsWrap.style.display = "block";
+          el.fitEmptyInspector.style.display = "none";
+        } else {
+          el.csvPreviewBox.textContent = "Add measurements to preview CSV output.";
+          el.fitSizeVal.textContent = "—";
+          el.fitRecordsVal.textContent = "—";
+          el.fitHeaderCrcVal.textContent = "—";
+          el.fitFileCrcVal.textContent = "—";
+          el.fitRecordsTbody.innerHTML = "";
+          el.fitRecordsWrap.style.display = "none";
+          el.fitEmptyInspector.style.display = "block";
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      // Wire events
+      el.unitImperialBtn.addEventListener("click", function () { setUnit("imperial"); });
+      el.unitMetricBtn.addEventListener("click", function () { setUnit("metric"); });
+
+      el.heightFeet.addEventListener("input", updateHeightFromInputs);
+      el.heightInches.addEventListener("input", updateHeightFromInputs);
+      el.heightCm.addEventListener("input", updateHeightFromInputs);
+
+      el.entryWeight.addEventListener("input", updateLiveBmi);
+
+      el.entryBmi.addEventListener("input", function () {
+        if (el.entryBmi.value.trim() === "") {
+          setBmiMode(false);
+        } else {
+          setBmiMode(true);
+        }
+      });
+
+      el.bmiResetBtn.addEventListener("click", function () {
+        setBmiMode(false);
+        updateLiveBmi();
+      });
+
+      el.entryForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        hideAlert(el.formFeedback);
+
+        const dateVal = el.entryDate.value;
+        const timeVal = el.entryTime.value || "12:00";
+        const weightVal = parseFloat(el.entryWeight.value);
+
+        if (!dateVal) {
+          showAlert(el.formFeedback, "error", "Please choose a valid date.");
+          return;
+        }
+        if (!Number.isFinite(weightVal) || weightVal <= 0) {
+          showAlert(el.formFeedback, "error", "Please enter a valid weight greater than 0.");
+          el.entryWeight.focus();
+          return;
+        }
+
+        const weightKg = state.unit === "imperial" ? lbsToKg(weightVal) : weightVal;
+        if (weightKg * 100 > 65534) {
+          showAlert(el.formFeedback, "error", "Weight exceeds Garmin FIT uint16 maximum (655.34 kg / 1444.7 lbs).");
+          return;
+        }
+
+        let fatPct = null;
+        if (el.entryFat.value.trim() !== "") {
+          const parsedFat = parseFloat(el.entryFat.value);
+          if (!Number.isFinite(parsedFat) || parsedFat < 0 || parsedFat > 100) {
+            showAlert(el.formFeedback, "error", "Body fat % must be between 0 and 100.");
+            el.entryFat.focus();
+            return;
+          }
+          fatPct = Math.round(parsedFat * 10) / 10;
+        }
+
+        let bmi = null;
+        if (el.entryBmi.value.trim() !== "") {
+          const parsedBmi = parseFloat(el.entryBmi.value);
+          if (!Number.isFinite(parsedBmi) || parsedBmi <= 0 || parsedBmi > 200) {
+            showAlert(el.formFeedback, "error", "BMI must be a positive number.");
+            el.entryBmi.focus();
+            return;
+          }
+          bmi = Math.round(parsedBmi * 10) / 10;
+        } else if (state.heightCm) {
+          bmi = calculateBmiFromMetric(weightKg, state.heightCm);
+        }
+
+        state.entries.push({
+          id: "e_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          date: dateVal,
+          time: timeVal,
+          weightKg: weightKg,
+          fatPct: fatPct,
+          bmi: bmi,
+          synced: false
+        });
+
+        saveState();
+        render();
+
+        el.entryWeight.value = "";
+        el.entryFat.value = "";
+        setBmiMode(false);
+        el.entryBmi.value = "";
+        el.entryWeight.focus();
+        showAlert(el.formFeedback, "success", "Added measurement for " + dateVal + " " + timeVal + ".");
+      });
+
+      el.parseBulkBtn.addEventListener("click", function () {
+        const text = el.bulkInput.value;
+        if (!text.trim()) {
+          showAlert(el.bulkFeedback, "error", "Paste at least one row or load a CSV/TSV file first.");
+          return;
+        }
+        const result = parseBulkRows(text, state.unit, state.heightCm);
+        if (result.entries.length === 0) {
+          const sampleReason = result.skipped.length > 0 ? " (" + result.skipped[0].reason + ")" : "";
+          showAlert(el.bulkFeedback, "error", "No valid rows found" + sampleReason + ".");
+          return;
+        }
+        state.entries = state.entries.concat(result.entries);
+        saveState();
+        render();
+        let msg = "Imported " + result.entries.length + " row" + (result.entries.length === 1 ? "" : "s") + ".";
+        if (result.skipped.length > 0) {
+          msg += " Skipped " + result.skipped.length + " line" + (result.skipped.length === 1 ? "" : "s") + " (first issue: line " + result.skipped[0].lineNumber + " — " + result.skipped[0].reason + ").";
+        }
+        showAlert(el.bulkFeedback, result.skipped.length > 0 ? "warn" : "success", msg);
+      });
+
+      el.bulkFileInput.addEventListener("change", function () {
+        const file = el.bulkFileInput.files && el.bulkFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          el.bulkInput.value = String(reader.result || "");
+          showAlert(el.bulkFeedback, "info", "Loaded " + file.name + ". Click \"Import Rows\" to add its measurements.");
+        };
+        reader.onerror = function () {
+          showAlert(el.bulkFeedback, "error", "Could not read the selected file.");
+        };
+        reader.readAsText(file);
+        el.bulkFileInput.value = "";
+      });
+
+      el.clearBulkBtn.addEventListener("click", function () {
+        el.bulkInput.value = "";
+        hideAlert(el.bulkFeedback);
+      });
+
+      el.loadSampleBtn.addEventListener("click", function () {
+        const isImp = state.unit === "imperial";
+        if (!state.heightCm) {
+          state.heightCm = 70 * CM_PER_INCH; // 5'10"
+          syncHeightInputsFromState();
+        }
+        const sampleKg = lbsToKg(175.4);
+        const sampleBmi = calculateBmiFromMetric(sampleKg, state.heightCm);
+        state.entries.push({
+          id: "sample_" + Date.now(),
+          date: getTodayDateString(),
+          time: "07:30",
+          weightKg: sampleKg,
+          fatPct: 18.5,
+          bmi: sampleBmi
+        });
+        saveState();
+        render();
+        showAlert(
+          el.formFeedback,
+          "info",
+          "Loaded sample row (" + (isImp ? "175.4 lbs" : sampleKg.toFixed(1) + " kg") + ", 18.5% body fat). Delete it before exporting real data."
+        );
+      });
+
+      el.clearAllBtn.addEventListener("click", function () {
+        if (state.entries.length === 0) return;
+        if (!confirm("Remove all " + state.entries.length + " measurements from this tool?")) return;
+        state.entries = [];
+        saveState();
+        render();
+        hideAlert(el.formFeedback);
+      });
+
+      el.saveGhConfigBtn.addEventListener("click", function () {
+        ghState.repo = el.ghRepo.value.trim() || DEFAULT_GH_REPO;
+        ghState.workflow = el.ghWorkflow.value.trim() || DEFAULT_GH_WORKFLOW;
+        ghState.branch = el.ghBranch.value.trim() || DEFAULT_GH_BRANCH;
+        ghState.token = el.ghToken.value.trim();
+        saveGhConfig();
+        updateGhConfigUi();
+        if (ghState.token) {
+          showAlert(el.ghConfigFeedback, "success", "Saved! Cloud Sync is ready on this device.");
+        } else {
+          showAlert(el.ghConfigFeedback, "warn", "Settings saved, but a GitHub PAT is required to trigger sync.");
+        }
+      });
+
+      el.clearGhTokenBtn.addEventListener("click", function () {
+        ghState.token = "";
+        el.ghToken.value = "";
+        saveGhConfig();
+        updateGhConfigUi();
+        showAlert(el.ghConfigFeedback, "info", "Token cleared from this browser.");
+      });
+
+      el.syncGithubBtn.addEventListener("click", async function () {
+        hideAlert(el.syncFeedback);
+        if (state.entries.length === 0) return;
+
+        if (!ghState.token || !ghState.repo || !ghState.workflow) {
+          el.cloudSyncPanel.open = true;
+          showAlert(el.syncFeedback, "warn", "Paste your fine-grained GitHub PAT in Cloud Sync Setup below first.");
+          el.ghToken.focus();
+          return;
+        }
+
+        let targets = state.entries.filter(function (item) { return !item.synced; });
+        if (targets.length === 0) {
+          if (!confirm("All " + state.entries.length + " entries are already marked Synced. Re-sync them to Garmin & Sheet?")) {
+            return;
+          }
+          targets = state.entries.slice();
+        }
+
+        const payloadEntries = sortEntriesAsc(targets).map(function (entry) {
+          const dt = parseLocalDateTimeToDate(entry.date, entry.time);
+          return {
+            date: entry.date,
+            time: entry.time,
+            timestamp: formatLocalIsoWithOffset(dt),
+            weight_kg: Math.round(entry.weightKg * 100) / 100,
+            weight_lb: Math.round(kgToLbs(entry.weightKg) * 10) / 10,
+            fat_pct: entry.fatPct,
+            bmi: entry.bmi
+          };
+        });
+
+        const dispatchUrl = "https://api.github.com/repos/" + ghState.repo + "/actions/workflows/" + encodeURIComponent(ghState.workflow) + "/dispatches";
+        const runsPageUrl = "https://github.com/" + ghState.repo + "/actions/workflows/" + encodeURIComponent(ghState.workflow);
+
+        el.syncGithubBtn.disabled = true;
+        el.syncGithubBtn.textContent = "Syncing...";
+        showAlert(el.syncFeedback, "info", "Triggering Garmin & Sheet sync for " + payloadEntries.length + " entr" + (payloadEntries.length === 1 ? "y" : "ies") + "...");
+
+        try {
+          const resp = await fetch(dispatchUrl, {
+            method: "POST",
+            headers: {
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + ghState.token,
+              "Content-Type": "application/json",
+              "X-GitHub-Api-Version": "2022-11-28"
+            },
+            body: JSON.stringify({
+              ref: ghState.branch || "main",
+              inputs: {
+                entries_json: JSON.stringify(payloadEntries)
+              }
+            })
+          });
+
+          if (resp.status === 204 || resp.ok) {
+            const targetIds = new Set(targets.map(function (t) { return t.id; }));
+            state.entries.forEach(function (item) {
+              if (targetIds.has(item.id)) item.synced = true;
+            });
+            saveState();
+            render();
+            showSyncAlertWithLink(
+              "success",
+              "Dispatched " + payloadEntries.length + " entr" + (payloadEntries.length === 1 ? "y" : "ies") + " to GitHub Actions! You'll get a confirmation ping in ~30–45s.",
+              runsPageUrl,
+              "View workflow runs"
+            );
+          } else {
+            let detail = "";
+            try {
+              const errJson = await resp.json();
+              detail = errJson && errJson.message ? " — " + errJson.message : "";
+            } catch (_ignore) {}
+            let hint = "";
+            if (resp.status === 401 || resp.status === 403) {
+              hint = " Check that your PAT is valid and has 'Actions: Read and write' on " + ghState.repo + ".";
+            } else if (resp.status === 404) {
+              hint = " Check repo name and workflow filename (" + ghState.workflow + ").";
+            }
+            showAlert(el.syncFeedback, "error", "GitHub returned HTTP " + resp.status + detail + "." + hint);
+          }
+        } catch (err) {
+          showAlert(el.syncFeedback, "error", "Network error triggering sync: " + (err && err.message ? err.message : String(err)));
+        } finally {
+          render();
+        }
+      });
+
+      el.downloadFitBtn.addEventListener("click", function () {
+        if (state.entries.length === 0) return;
+        const fit = buildFitFile(state.entries);
+        const filename = "garmin-body-composition-" + getTodayDateString() + ".fit";
+        triggerDownload(new Blob([fit.bytes], { type: "application/octet-stream" }), filename);
+      });
+
+      el.downloadCsvBtn.addEventListener("click", function () {
+        if (state.entries.length === 0) return;
+        const csv = buildCsvText(state.entries, state.unit);
+        const filename = "garmin-body-composition-" + getTodayDateString() + ".csv";
+        triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), filename);
+      });
+
+      // Initialize
+      loadState();
+      loadGhConfig();
+      updateGhConfigUi();
+      el.entryDate.value = getTodayDateString();
+      el.entryTime.value = getNowTimeString();
+      updateUnitUi();
+    })(typeof globalThis !== "undefined" ? globalThis : window);
+  </script>
+</body>
+</html>
